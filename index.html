@@ -64,6 +64,8 @@ nav button{background:none;padding-inline:clamp(8px,2.6vw,14px)}nav button[aria-
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px}
 #who-in{list-style:none;margin:0;padding:0}#who-in li{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #a81d47}#who-in b{flex:1;overflow-wrap:anywhere}#who-in span{color:var(--soft)}#who-in .y{color:var(--gold);font-weight:800}
 #who-in button{padding:6px 10px;font-size:15px}.box{display:flex;gap:10px}
+#all summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:56px;padding:10px 20px;border-radius:14px;background:#fff;color:var(--on);font:24px/1.1 "Lilita One",Nunito,sans-serif}#all summary::-webkit-details-marker{display:none}#all summary::after{content:"";width:11px;height:11px;border:solid;border-width:0 3px 3px 0;transform:translateY(-3px) rotate(45deg);transition:transform .2s}#all[open] summary::after{transform:translateY(3px) rotate(225deg)}#all .cols{margin-top:18px}
+.preds ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}.preds li{display:flex;justify-content:space-between;gap:12px;padding:6px 12px;border-radius:8px}.preds li>*{overflow-wrap:anywhere}.preds b{text-align:right}.preds .ok{background:var(--gold);color:var(--on)}
 #sync{text-align:center;font-size:13px;color:#eba9ba;padding:0 18px 20px;min-height:40px;font-variant-numeric:tabular-nums}#sync.bad{color:var(--gold)}
 </style>
 <section id="intro"><h1>Secret Santa reveal</h1><p>Loading the game…</p></section>
@@ -195,7 +197,7 @@ function drawReveal(){const el=$('reveal'),n=s.players.length,k=Object.keys(s.do
 const sc=s.players.map(p=>({n:p.n,v:s.score[p.id]})).sort((a,b)=>b.v-a.v),top=sc[0].v,best=sc.filter(x=>x.v===top).map(x=>x.n);
 el.innerHTML=`<div><h2>${all?(top?`Best detective: ${esc(best.join(' and '))}`:'Nobody guessed a single one'):host?'Tap a gift to unmask its Santa':'The gifts are waiting'}</h2><p role="status">${esc(msg)||(all?'Every Santa is out in the open. Tap a gift to replay it.':`${n-k} still wrapped.${host?'':' The host opens them. Results appear here, and you can tap an opened gift to replay it.'}`)}</p></div>
 <div id="gifts">${s.players.map((p,i)=>{const o=s.done[p.id];return`<button data-r="${p.id}" class="${o?'open':''}">${gift(i)}<span class="tag">${esc(p.n)}${o?`<small>from ${esc(nm(o.b))}</small>`:''}</span></button>`}).join('')}</div>
-${k?`<h2>Correct guesses</h2><ul id="score">${sc.map(x=>`<li><span>${esc(x.n)}</span><i style="width:${x.v/k*100}%"></i><b>${x.v}</b></li>`).join('')}</ul>`:''}`}
+${k?`<h2>Correct guesses</h2><ul id="score">${sc.map(x=>`<li><span>${esc(x.n)}</span><i style="width:${x.v/k*100}%"></i><b>${x.v}</b></li>`).join('')}</ul>${all&&s.done[Object.keys(s.done)[0]].g?`<details id="all"><summary>Everyone’s guesses</summary><div class="cols">${s.players.map(p=>p.id).map(r=>{const d=s.done[r];return`<div class="card preds"><h3>${esc(nm(r))}’s gift was from ${esc(nm(d.b))}</h3><ul>${s.players.filter(p=>p.id!==d.b).map(p=>{const g=d.g[p.id],ok=g===d.b;return`<li class="${ok?'ok':''}"><span>${esc(p.n)}</span><b>${g?esc(nm(g)):'No guess'}${ok?' ✓':''}</b></li>`}).join('')}</ul></div>`}).join('')}</div></details>`:''}`:''}`}
 $('reveal').onclick=e=>{const r=e.target.closest('button')?.dataset.r;if(!r)return;
 if(!s.done[r]&&!host){msg='Only the host can open a wrapped gift. If that’s you, sign in on the Host tab.';drawReveal();scrollTo(0,0);return}
 msg='';play(r)};
