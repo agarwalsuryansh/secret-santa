@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Secret Santa reveal</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap">
+<style>
+:root{--bg:#8c1036;--deep:#650824;--lift:#a81d47;--ink:#fff;--soft:#ffd3dc;--gold:#ffcf4a;--on:#4a0419}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color-scheme:dark;background:var(--bg);color:var(--ink);font:500 17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+h1{font-size:clamp(34px,7vw,52px)}h2{font-size:clamp(28px,5vw,38px)}p{margin:0;max-width:60ch;color:var(--soft)}
+button,input,select{font:inherit;color:inherit;min-height:46px;border-radius:12px;border:0}
+button{cursor:pointer;font-weight:800;padding:8px 18px;background:var(--lift);color:#fff;touch-action:manipulation}
+button.go{background:var(--gold);color:var(--on)}button:disabled{opacity:.5;cursor:default}
+button.text{background:none;color:var(--soft);text-decoration:underline;text-underline-offset:4px;padding-inline:6px}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+input,select{width:100%;background:var(--deep);padding:8px 14px;font-size:17px;border:2px solid #c4476c}
+input::placeholder{color:#eba9ba}[hidden]{display:none!important}
+main{max-width:1080px;margin:auto;padding:28px 18px 64px}section{display:grid;gap:22px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.err{color:var(--gold);font-weight:800}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+nav{background:var(--deep)}nav>div{max-width:1080px;margin:auto;padding:8px 18px;display:flex;gap:6px}
+nav button{background:none;padding-inline:clamp(8px,2.6vw,14px)}nav button[aria-current=page]{background:#fff;color:var(--on)}
+#sound{margin-left:auto;white-space:nowrap;color:var(--soft)}
+@media(max-width:480px){nav>div{padding-inline:8px;gap:2px}nav button{padding-inline:8px;font-size:16px}}
+#ask{border:0;border-radius:20px;background:#fff;color:var(--on);padding:24px;width:min(420px,calc(100vw - 32px))}#ask::backdrop{background:#30000fcc}
+#ask div{display:grid;gap:10px;margin-top:18px}#ask p{color:var(--on);margin-top:10px}#wipe{background:var(--bg)}#ask .text{color:var(--on);text-align:center}#ask :focus-visible{outline-color:var(--bg)}
+</style>
+<nav id="nav" hidden><div><button id="nav-guess" data-v="guess">Guess</button><button id="nav-reveal" data-v="reveal">Reveal</button><button id="nav-host" data-v="host">Host</button><button id="sound" aria-pressed="true">Sound on</button></div></nav>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<pattern id="p0" width="24" height="24" patternUnits="userSpaceOnUse"><path fill="#fff" d="M0 0h24v24H0z"/><path fill="#ff6b8a" d="M0 0h12v24H0z"/></pattern>
+<pattern id="p1" width="26" height="26" patternUnits="userSpaceOnUse"><path fill="#1f9aa8" d="M0 0h26v26H0z"/><circle cx="7" cy="7" r="4" fill="#d9fbff"/><circle cx="20" cy="20" r="4" fill="#d9fbff"/></pattern>
+<pattern id="p2" width="24" height="20" patternUnits="userSpaceOnUse"><path fill="#ffcf4a" d="M0 0h24v20H0z"/><path d="M0 14 12 5l12 9" fill="none" stroke="#e2572b" stroke-width="5"/></pattern>
+<pattern id="p3" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path fill="#3f3aa8" d="M0 0h22v22H0z"/><path fill="#8f8bf0" d="M0 0h7v22H0z"/></pattern>
+<pattern id="p4" width="28" height="28" patternUnits="userSpaceOnUse"><path fill="#ffe3ea" d="M0 0h28v28H0z"/><path fill="#d32f5d" opacity=".55" d="M0 0h14v28H0z"/><path fill="#d32f5d" opacity=".55" d="M0 0h28v14H0z"/></pattern>
+</defs></svg>
+<main>
+<style>
+.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 48px;align-items:center}
+.pile{display:flex;align-items:flex-end;justify-content:center;border-bottom:10px solid var(--deep)}.pile svg{width:38%;margin-inline:-2%;margin-bottom:-3px}.pile svg:nth-child(2){width:48%;z-index:1}
+.setup{display:grid;gap:18px}#add{display:flex;gap:10px}.people{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.people li{display:flex;align-items:center;background:#fff;color:var(--on);font-weight:800;border-radius:12px;padding-left:14px;max-width:100%}.people span{overflow-wrap:anywhere}
+.people button{background:none;color:var(--on);padding:0;width:44px;font-size:22px}
+@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}.pile{max-height:210px}.pile svg{width:30%}.pile svg:nth-child(2){width:38%}}
+</style><style>
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.chips button{min-height:58px;overflow-wrap:anywhere}
+.chips .in{background:var(--deep);color:var(--soft)}.chips small{display:block;font-weight:700;font-size:14px}
+.chips [aria-pressed=true]{background:#fff;color:var(--on)}
+#guess form{display:grid;gap:22px}.qs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px 22px}
+.qs label{display:grid;gap:6px;font-weight:800;overflow-wrap:anywhere}#gate{justify-items:center;text-align:center;padding-block:24px}#gate svg{width:190px}
+</style><style>
+#gifts{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:26px 16px}
+#gifts button{background:none;padding:0;display:grid;justify-items:center;align-content:end;border-radius:16px}
+#gifts svg{overflow:visible;width:min(100%,170px);transition:transform .2s}#gifts button:hover svg{transform:translateY(-6px) rotate(-2deg)}
+.tag{background:#fff;color:var(--on);border-radius:10px;padding:6px 14px;margin-top:-8px;max-width:100%;overflow-wrap:anywhere;line-height:1.25;z-index:1}.tag small{display:block;font-size:14px;font-weight:700}
+.open .lid{transform:translate(26px,-14px) rotate(16deg)}.open .tag{background:var(--gold)}
+#score{list-style:none;margin:0;padding:0;display:grid;gap:8px}#score li{display:grid;grid-template-columns:minmax(80px,170px) 1fr 34px;gap:12px;align-items:center;font-weight:800}
+#score i{display:block;height:24px;border-radius:6px;background:var(--gold);min-width:4px}#score span{overflow-wrap:anywhere}#score b{font:24px "Lilita One",sans-serif}
+</style><style>
+.two{padding-bottom:4px}.card{background:var(--deep);border-radius:18px;padding:20px;display:grid;gap:14px;align-content:start}
+.pin{-webkit-text-security:disc;letter-spacing:.35em;max-width:170px}label{display:grid;gap:6px;font-weight:800}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px}
+#who-in{list-style:none;margin:0;padding:0}#who-in li{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #a81d47}#who-in b{flex:1;overflow-wrap:anywhere}#who-in span{color:var(--soft)}#who-in .y{color:var(--gold);font-weight:800}
+#who-in button{padding:6px 10px;font-size:15px}.box{display:flex;gap:10px}
+#sync{text-align:center;font-size:13px;color:#eba9ba;padding:0 18px 20px;min-height:40px;font-variant-numeric:tabular-nums}#sync.bad{color:var(--gold)}
+</style>
+<section id="intro"><h1>Secret Santa reveal</h1><p>Loading the game…</p></section>
+<section id="guess" hidden></section><section id="reveal" hidden></section><section id="host" hidden></section>
+</main>
+<footer id="sync"></footer>
+<dialog id="ask" aria-labelledby="askh"><h2 id="askh"></h2><p id="askp"></p><div><button id="wipe"></button><button class="text" id="keep">Cancel</button></div></dialog>
+<style>
+#stage{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:18px;color:#fff;background:#3b0315;overflow:hidden auto}
+#stage[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;gap:14px;text-align:center}
+#stage::before{content:"";position:fixed;inset:0;background:radial-gradient(circle at 50% 48%,#c42a58 0,#7c0c30 34%,#3b0315 68%);transition:opacity 1s;opacity:.55}#stage.duel::before{opacity:.2}#stage.won::before{opacity:1}
+#stage>*{position:relative}#top{display:grid;gap:8px;justify-items:center;min-height:128px;align-content:center;max-width:720px}
+#say{font-weight:700}#who{font-size:clamp(34px,9vw,64px)}
+.won #who{color:var(--gold);font-size:clamp(48px,14vw,104px);animation:pop .7s cubic-bezier(.2,1.8,.4,1)}
+#box{display:grid;place-items:center;align-self:stretch;min-height:180px}#box svg{height:100%;max-height:390px;max-width:80vw;overflow:visible}
+.lid{transform-box:fill-box;transform-origin:50% 100%;transition:transform .7s cubic-bezier(.2,.9,.3,1)}
+.shake svg{animation:shake .55s infinite}.duel #box svg{animation:beat .85s infinite}.hush #box svg{animation:none;transform:scale(.9);transition:transform 1.1s}
+.won #box .lid{transform:translate(90px,-190px) rotate(65deg);opacity:0;transition:transform .8s,opacity .8s}
+#sus{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:760px}#sus span{background:#fff;color:var(--on);font-weight:800;padding:7px 14px;border-radius:10px;transition:all .3s;max-width:100%;overflow-wrap:anywhere}
+#sus .out{opacity:.3;transform:scale(.88);text-decoration:line-through}#sus .hot{background:var(--gold);transform:scale(1.14)}
+#foot{display:grid;gap:14px;justify-items:center;padding-bottom:env(safe-area-inset-bottom,0)}
+.bit{position:fixed!important;left:50%;top:52%;width:11px;height:17px;pointer-events:none;animation:fly 2.6s cubic-bezier(.1,.7,.4,1) forwards}
+@keyframes fly{45%{opacity:1}to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+@keyframes pop{from{transform:scale(.2)}}
+@keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-4deg) translateY(-4px)}45%{transform:rotate(4deg)}70%{transform:rotate(-2deg) translateY(-3px)}}
+@keyframes beat{0%,40%,100%{transform:scale(1)}15%{transform:scale(1.08)}28%{transform:scale(1.02)}34%{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.bit{display:none}}
+</style>
+<dialog id="stage" aria-labelledby="say"><div id="top" aria-live="polite"><p id="say"></p><h2 id="who"></h2></div><div id="box" aria-hidden="true"></div><div id="foot"><div id="sus"></div><p id="hits"></p><button id="close">Stop</button></div></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const RIB=['#c2184b','#ffcf4a','#a3123f','#ffb3c4','#1f9aa8'];
+const ls={get(k){try{return JSON.parse(localStorage.getItem('santa-'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('santa-'+k,JSON.stringify(v))}catch(e){}}};
+/* the part after # in the link says which script holds this game */
+const inHash=/^#([\w-]{20,})$/.exec(location.hash)?.[1];
+let api=inHash||ls.get('api')||'';
+let s=null,view='guess',me=null,host='',mine=null,draft=null,picked='',note='',msg='',hmsg='',sound=true,run=0,ac=null,busy=false,names=[];
+const keep=()=>ls.set('me-'+api,{me,host});
+const link=()=>location.href.split('#')[0]+'#'+api;
+const nm=id=>s.players.find(p=>p.id===id)?.n||'',P=id=>s.players.find(p=>p.id===id),idx=id=>s.players.findIndex(p=>p.id===id);
+
+/* quiet status line at the foot of every screen */
+let last=null;
+function sync(k){const t=last?last.toLocaleTimeString([],{hour:'numeric',minute:'2-digit',second:'2-digit'}):'';
+$('sync').className=k==='bad'?'bad':'';$('sync').textContent=k==='busy'?'Syncing…'+(t?` Last synced ${t}`:''):k==='bad'?(t?`Not synced. Last synced ${t}`:'Not synced'):`Synced ${t}`}
+async function call(a,d={}){try{sync('busy');const j=await send(a,d);last=new Date();sync('ok');return j}catch(e){if(e.answered){last=new Date();sync('ok')}else sync('bad');throw e}}
+async function send(a,d){
+const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);let r;
+try{r=await fetch(`https://script.google.com/macros/s/${api}/exec`,{method:'POST',body:JSON.stringify({a,...d}),signal:c.signal})}
+catch(e){throw Error('Couldn’t reach the game. Check your internet and try again.')}finally{clearTimeout(t)}
+let j;try{j=await r.json()}catch(e){throw Error('The game link isn’t answering properly. Host: check the script is deployed with access set to Anyone.')}
+if(j.err)throw Object.assign(Error(j.err),{answered:true});s=j.s;return j}
+/* runs one request at a time and shows it on the button */
+async function act(btn,label,fn,fail){if(busy)return;busy=true;const old=btn.textContent;btn.disabled=true;btn.textContent=label;
+try{await fn()}catch(e){fail(e.message);if(btn.isConnected){btn.disabled=false;btn.textContent=old}}finally{busy=false}}
+const err=id=>m=>{const e=$(id);if(e)e.textContent=m};
+
+function gift(i){const p=`url(#p${i%5})`,r=RIB[i%5];return `<svg viewBox="0 0 200 210">
+<ellipse cx="104" cy="200" rx="88" ry="9" fill="#000" opacity=".25"/>
+<path d="M24 98h152v96a6 6 0 0 1-6 6H30a6 6 0 0 1-6-6z" fill="${p}"/><path d="M84 98h32v102H84z" fill="${r}"/>
+<path d="M142 98h34v96a6 6 0 0 1-6 6h-28z" fill="#30000f" opacity=".2"/><path d="M24 98h152v12H24z" fill="#30000f" opacity=".25"/>
+<g class="lid"><path d="M100 62C70 8 22 18 34 44c8 18 44 20 66 18zM100 62c30-54 78-44 66-18-8 18-44 20-66 18z" fill="${r}"/>
+<path d="M92 57C74 32 48 28 48 41c0 10 26 15 44 16zM108 57c18-25 44-29 44-16 0 10-26 15-44 16z" fill="#30000f" opacity=".3"/>
+<rect x="14" y="62" width="172" height="38" rx="6" fill="${p}"/><path d="M82 62h36v38H82z" fill="${r}"/><path d="M146 62h34a6 6 0 0 1 6 6v26a6 6 0 0 1-6 6h-34z" fill="#30000f" opacity=".18"/><path d="M18 64h164v4H18z" fill="#fff" opacity=".5"/>
+<rect x="86" y="46" width="28" height="22" rx="9" fill="${r}"/><rect x="89" y="48" width="22" height="6" rx="3" fill="#fff" opacity=".35"/></g></svg>`}
+
+/* sound */
+function tone(f,d=.12,v=.15,type='triangle',at=0,to=f){if(!sound||!ac)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+const thump=()=>{tone(95,.2,.5,'sine',0,45);tone(80,.2,.35,'sine',.2,40)};
+
+
+const pile=()=>`<div class="pile" aria-hidden="true">${[1,0,2].map(gift).join('')}</div>`;
+const pinBox=(id,l)=>`<label for="${id}">${l}<input id="${id}" class="pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000"></label>`;
+function only(id){['intro','guess','reveal','host'].forEach(x=>$(x).hidden=x!==id);$('nav').hidden=id==='intro'}
+
+/* first screens */
+function intro(kind,m=''){only('intro');const el=$('intro');
+if(kind==='connect')el.innerHTML=`<div class="two">${pile()}<form class="setup" data-f="connect"><h1>Connect your game</h1><p>Paste the web app URL from your Google Apps Script. You only do this once.</p><label for="url">Web app URL<input id="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label><p class="err" id="ierr" role="alert">${esc(m)}</p><div class="row"><button class="go">Connect</button></div></form></div>`;
+if(kind==='error')el.innerHTML=`<h1>Can’t open the game</h1><p>${esc(m)}</p><div class="row"><button class="go" data-retry>Try again</button><button class="text" data-swap>Use a different script URL</button></div>`;
+if(kind==='create'){el.innerHTML=`<div class="two">${pile()}<div class="setup"><h1>Set up your Secret Santa</h1><p>Add everyone, yourself included. If you’re not the host, wait for them to finish and reload.</p>
+<form class="box" data-f="name"><input id="name" aria-label="Friend's name" placeholder="Friend's name" maxlength="200" autocomplete="off"><button>Add</button></form><ul class="people" id="names"></ul>
+<form class="setup" data-f="create">${pinBox('hpin','Choose a 4-digit host PIN')}<p>You’ll need it to open gifts from any device.</p><p class="err" id="ierr" role="alert"></p><div class="row"><button class="go">Create the game</button></div></form></div></div>`;drawNames()}}
+const drawNames=()=>$('names').innerHTML=names.map((n,i)=>`<li><span>${esc(n)}</span><button type="button" data-x="${i}" aria-label="Remove ${esc(n)}">×</button></li>`).join('');
+const split=v=>v.split(/[,\n]/).map(x=>x.trim().replace(/\s+/g,' ').slice(0,24)).filter(Boolean);
+function takeNames(){for(const n of split($('name').value))if(!names.some(x=>x.toLowerCase()===n.toLowerCase()))names.push(n);$('name').value='';drawNames()}
+$('intro').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('retry'in b.dataset)boot();if('swap'in b.dataset)intro('connect');if(b.dataset.x){names.splice(+b.dataset.x,1);drawNames()}};
+$('intro').onsubmit=e=>{e.preventDefault();const f=e.target.dataset.f,b=e.submitter||e.target.querySelector('button');
+if(f==='connect'){const m=/\/s\/([\w-]{20,})\/exec/.exec($('url').value);if(!m){$('ierr').textContent='That doesn’t look right. The URL ends in /exec.';return}api=m[1];boot()}
+if(f==='name'){takeNames();$('name').focus()}
+if(f==='create'){takeNames();const pin=$('hpin').value;if(names.length<3)return $('ierr').textContent='Add at least 3 people.';if(!/^\d{4}$/.test(pin))return $('ierr').textContent='Use a 4-digit PIN.';
+act(b,'Creating…',async()=>{await call('create',{host:pin,names});host=pin;names=[];keep();hmsg='Your game is live. Send the link to everyone.';go('host')},err('ierr'))}};
+
+/* guesses */
+function drawGuess(){const el=$('guess'),n=s.players.length,left=s.players.filter(p=>!p.in),began=Object.keys(s.done).length;
+if(me&&!P(me.id)){me=mine=draft=null;keep()}
+if(draft){const open=s.players.filter(p=>p.id!==draft.to&&!s.done[p.id]);
+el.innerHTML=`<form data-f="lock"><h2>${esc(nm(me.id))}, who did you buy for?</h2>
+<div class="chips">${s.players.filter(p=>p.id!==me.id).map(p=>`<button type="button" id="to-${p.id}" data-to="${p.id}" aria-pressed="${draft.to===p.id}">${esc(p.n)}</button>`).join('')}</div>
+${draft.to?`<div><h2>Now predict the rest</h2><p>You get a point for each one you call correctly.</p></div>
+<div class="qs">${open.map(r=>`<label for="g-${r.id}">${r.id===me.id?'Who bought for you?':'Who bought for '+esc(r.n)+'?'}<select id="g-${r.id}" data-r="${r.id}"><option value="">No guess</option>${s.players.filter(b=>b.id!==r.id&&b.id!==me.id).map(b=>`<option value="${b.id}" ${draft.g[r.id]===b.id?'selected':''}>${esc(b.n)}</option>`).join('')}</select></label>`).join('')}</div>`:''}
+<p class="err" id="gerr" role="alert"></p><div class="row"><button class="go" ${draft.to?'':'disabled'}>Lock in my guesses</button>${P(me.id).in?'<button type="button" class="text" data-cancel>Cancel</button>':''}</div></form>`;return}
+if(me){const inn=P(me.id).in,my=esc(nm(me.id));
+el.innerHTML=`<div class="two">${pile()}<div class="setup"><h2>${inn?`You’re locked in, ${my}`:`Hi ${my}, your guesses aren’t in yet`}</h2>
+<p role="status">${began?'The reveals have started. Follow along on the Reveal tab.':left.length?`${n-left.length} of ${n} are in. Waiting on ${esc(left.map(p=>p.n).join(', '))}.`:'Everyone is in. Time to gather round.'}</p><p class="err" id="gerr" role="alert"></p>
+<div class="row">${inn&&began?'<button class="go" data-go="reveal">Go to the reveal</button>':`<button class="go" data-edit>${inn?'Change my guesses':'Make my guesses'}</button>`}<button class="text" data-out>I’m not ${my}</button></div></div></div>`;return}
+if(picked&&P(picked)){const p=P(picked),nn=esc(p.n);
+el.innerHTML=`<form id="gate" class="setup" data-f="pin">${gift(idx(picked))}<h2>${p.pin?`Welcome back, ${nn}`:`Hi ${nn}`}</h2><p>${p.pin?'Enter the PIN you chose earlier.':'Choose a 4-digit PIN so nobody else can open your guesses.'}</p>${pinBox('ppin',p.pin?'Your PIN':'New PIN')}<p class="err" id="gerr" role="alert"></p><div class="row"><button class="go">Continue</button><button type="button" class="text" data-back>Go back</button></div>${p.pin?'<p>Forgot it? The host can reset it.</p>':''}</form>`;return}
+el.innerHTML=`<h1>Who are you?</h1><p role="status">Tap your name to make your guesses. ${n-left.length} of ${n} are in so far.</p><div class="chips">${s.players.map(p=>`<button data-me="${p.id}" class="${p.in?'in':''}">${esc(p.n)}${p.in?'<small>Locked in</small>':''}</button>`).join('')}</div>`}
+const startDraft=()=>{draft={to:mine.to,g:{...mine.g}}};
+$('guess').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;const d=b.dataset;
+if(d.go)go(d.go);
+else if(d.me){picked=d.me;drawGuess();$('ppin').focus()}
+else if('back'in d){picked='';drawGuess()}
+else if('out'in d){me=mine=null;picked='';keep();drawGuess()}
+else if('cancel'in d){draft=null;drawGuess()}
+else if('edit'in d)act(b,'Opening…',async()=>{mine=(await call('login',me)).mine;startDraft();drawGuess();scrollTo(0,0)},m=>{if(/PIN is not/.test(m)){picked=me.id;me=null;keep();drawGuess()}err('gerr')(m)});
+else if(d.to){draft.to=d.to;delete draft.g[d.to];drawGuess();$('to-'+d.to).focus({preventScroll:true})}};
+$('guess').onchange=e=>{const r=e.target.dataset.r;if(r){if(e.target.value)draft.g[r]=e.target.value;else delete draft.g[r]}};
+$('guess').onsubmit=e=>{e.preventDefault();const f=e.target.dataset.f,b=e.target.querySelector('.go');
+if(f==='pin'){const pin=$('ppin').value;if(!/^\d{4}$/.test(pin))return $('gerr').textContent='Use a 4-digit PIN.';
+act(b,'Opening…',async()=>{mine=(await call('login',{id:picked,pin})).mine;me={id:picked,pin};picked='';keep();if(!mine.to)startDraft();drawGuess();scrollTo(0,0)},err('gerr'))}
+if(f==='lock'&&draft?.to)act(b,'Locking in…',async()=>{await call('submit',{...me,...draft});draft=null;drawGuess();scrollTo(0,0)},err('gerr'))};
+
+/* reveal */
+function drawReveal(){const el=$('reveal'),n=s.players.length,k=Object.keys(s.done).length,all=k===n;
+const sc=s.players.map(p=>({n:p.n,v:s.score[p.id]})).sort((a,b)=>b.v-a.v),top=sc[0].v,best=sc.filter(x=>x.v===top).map(x=>x.n);
+el.innerHTML=`<div><h2>${all?(top?`Best detective: ${esc(best.join(' and '))}`:'Nobody guessed a single one'):host?'Tap a gift to unmask its Santa':'The gifts are waiting'}</h2><p role="status">${esc(msg)||(all?'Every Santa is out in the open. Tap a gift to replay it.':`${n-k} still wrapped.${host?'':' The host opens them. Results appear here, and you can tap an opened gift to replay it.'}`)}</p></div>
+<div id="gifts">${s.players.map((p,i)=>{const o=s.done[p.id];return`<button data-r="${p.id}" class="${o?'open':''}">${gift(i)}<span class="tag">${esc(p.n)}${o?`<small>from ${esc(nm(o.b))}</small>`:''}</span></button>`}).join('')}</div>
+${k?`<h2>Correct guesses</h2><ul id="score">${sc.map(x=>`<li><span>${esc(x.n)}</span><i style="width:${x.v/k*100}%"></i><b>${x.v}</b></li>`).join('')}</ul>`:''}`}
+$('reveal').onclick=e=>{const r=e.target.closest('button')?.dataset.r;if(!r)return;
+if(!s.done[r]&&!host){msg='Only the host can open a wrapped gift. If that’s you, sign in on the Host tab.';drawReveal();scrollTo(0,0);return}
+msg='';play(r)};
+
+async function play(r){
+const me=++run,live=()=>me===run,st=$('stage'),again=!!s.done[r];
+try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+document.querySelectorAll('.bit').forEach(x=>x.remove());
+st.className='shake';$('box').innerHTML=gift(idx(r));$('sus').innerHTML='';$('hits').textContent='';$('close').textContent='Stop';$('close').className='';
+$('say').textContent='Who bought for';$('who').textContent=nm(r)+'?';if(!st.open)st.showModal();
+let t;try{[t]=await Promise.all([again?s.done[r]:call('reveal',{host,r}).then(j=>j.t),wait(1500)])}
+catch(e){if(!live())return;msg=e.message;if(/PIN is not/.test(msg)){host='';keep()}st.close();scrollTo(0,0);return}
+if(!live())return;const b=t.b;
+const used=Object.keys(s.done).map(x=>s.done[x].b);
+const pool=s.players.filter(p=>p.id!==r&&(p.id===b||again||!used.includes(p.id))).map(p=>p.id);
+$('sus').innerHTML=pool.map(id=>`<span id="s-${id}">${esc(nm(id))}</span>`).join('');
+const rank=Object.entries(t.v).sort((a,c)=>c[1]-a[1]);
+if(rank.length){const tie=rank[1]&&rank[1][1]===rank[0][1];$('say').textContent=tie?'Your guesses are split. Who bought for':`Most guesses point to ${nm(rank[0][0])}. Who bought for`}
+await wait(2000);if(!live())return;
+/* strike out innocents, slower each time */
+const out=mix(pool.filter(x=>x!==b)),last=out.pop();
+for(let i=0;i<out.length;i++){$('say').textContent='It was not '+nm(out[i]);$('s-'+out[i]).classList.add('out');tone(520-i*25,.14,.2,'square',0,180);
+await wait(Math.min(1100,3800/out.length)*(.6+.8*(i+1)/out.length));if(!live())return}
+st.className='duel';
+if(last){$('say').textContent='Down to two';$('who').textContent=mix([b,last]).map(nm).join(' or ')+'?';const two=[b,last];
+for(let i=0,s=Math.floor(Math.random()*2);i<9;i++){two.forEach((id,j)=>$('s-'+id).classList.toggle('hot',(i+s)%2===j));if(i%2===0)thump();else tone(300,.05,.06);await wait(280+i*55);if(!live())return}
+two.forEach(id=>$('s-'+id).classList.remove('hot'))}
+else{$('say').textContent='Only one Santa left';for(let i=0;i<3;i++){thump();await wait(850);if(!live())return}}
+/* silence before the lid goes */
+st.className='duel hush';$('say').textContent='The Santa is';$('who').textContent='…';await wait(1700);if(!live())return;
+st.className='won';$('say').textContent=nm(r)+'’s Secret Santa is';$('who').textContent=nm(b);
+if(last)$('s-'+last).classList.add('out');$('s-'+b).classList.add('hot');
+[523,659,784,1047].forEach((f,i)=>tone(f,i>2?.9:.25,.22,'triangle',i*.11));
+const C=['#ffcf4a','#fff','#ff6b8a','#1f9aa8','#8f8bf0'];
+for(let i=0;i<70;i++){const x=document.createElement('i');x.className='bit';const a=Math.random()*6.28,d=22+Math.random()*48;x.style.cssText=`background:${C[i%5]};--x:${Math.cos(a)*d}vmax;--y:${Math.sin(a)*d-12}vmax;--r:${Math.random()*1200-600}deg`;x.onanimationend=()=>x.remove();st.append(x)}
+
+$('hits').textContent=t.h.length?`Guessed right: ${t.h.map(nm).join(', ')}`:'Nobody guessed it.';
+$('close').textContent='Back to the gifts';$('close').className='go';
+if(!again){try{await call('opened',{host,r})}catch(e){try{await wait(1500);await call('opened',{host,r})}catch(x){msg='That reveal didn’t save. Tap the gift again.'}}drawReveal();
+if(live()&&Object.keys(s.done).length===s.players.length)$('close').textContent='See the final scores'}}
+$('close').onclick=()=>$('stage').close();
+$('stage').onclose=()=>{run++;drawReveal()};
+
+/* host */
+function drawHost(){const el=$('host');
+if(!host){el.innerHTML=`<form class="setup" data-f="host"><h2>Host sign-in</h2><p>Enter the host PIN to open gifts and manage the group.</p>${pinBox('hostpin','Host PIN')}<p class="err" id="herr" role="alert"></p><div class="row"><button class="go">Sign in</button></div></form>`;return}
+const n=s.players.length,k=s.players.filter(p=>p.in).length,began=Object.keys(s.done).length;
+el.innerHTML=`<div><h2>${k===n?'Everyone is locked in':`${k} of ${n} are locked in`}</h2><p role="status">${esc(hmsg)||(k===n?'Head to the Reveal tab when the group is ready.':'This updates by itself as people finish.')}</p></div><p class="err" id="herr" role="alert"></p>
+<div class="cols"><div class="card"><h3>Group</h3><ul id="who-in">${s.players.map(p=>`<li><b>${esc(p.n)}</b><span class="${p.in?'y':''}">${p.in?'In':p.pin?'Started':'Waiting'}</span>${p.pin&&!(p.in&&began)?`<button data-pin="${p.id}">Reset PIN</button>`:''}${began?'':`<button data-rm="${p.id}" aria-label="Remove ${esc(p.n)}">Remove</button>`}</li>`).join('')}</ul>
+${began?'':'<form class="box" data-f="add"><input id="more" aria-label="Add a friend" placeholder="Add a friend" maxlength="24" autocomplete="off"><button>Add</button></form>'}</div>
+<div class="card"><h3>Send this link to everyone</h3><input id="link" aria-label="Game link" readonly value="${esc(link())}"><div class="row"><button class="go" data-share>${navigator.share?'Share link':'Copy link'}</button></div>
+<h3>Start over</h3><div class="row">${began?'<button data-wrap>Wrap the gifts again</button>':''}<button data-reset>Reset everything</button><button class="text" data-hostout>Sign out as host</button></div></div></div>`}
+let yes=null;function ask(h,p,b,fn){$('askh').textContent=h;$('askp').textContent=p;$('wipe').textContent=b;yes=fn;$('ask').showModal()}
+$('keep').onclick=()=>$('ask').close();$('wipe').onclick=()=>{$('ask').close();yes()};
+const hostFail=m=>{if(/PIN is not/.test(m)){host='';keep();drawHost()}err('herr')(m)};
+$('host').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;const d=b.dataset;
+const doIt=(l,a,x,after)=>act(b,l,async()=>{await call(a,{host,...x});hmsg='';after?.();if(s.setup)drawHost()},hostFail);
+if('share'in d){const u=link();if(navigator.share)navigator.share({title:'Secret Santa reveal',text:'Lock in your Secret Santa guesses',url:u}).catch(()=>{});else{$('link').select();(navigator.clipboard?.writeText(u)||Promise.reject()).then(()=>b.textContent='Copied',()=>b.textContent='Press and hold the link to copy')}}
+if(d.rm)ask(`Remove ${nm(d.rm)}?`,'Anyone who bought for them will need to lock in again.','Remove',()=>doIt('Removing…','remove',{id:d.rm}));
+if(d.pin)ask(`Reset ${nm(d.pin)}’s PIN?`,'This also clears their guesses. They pick a new PIN and lock in again.','Reset PIN',()=>doIt('Resetting…','clearpin',{id:d.pin}));
+if('wrap'in d)ask('Wrap the gifts again?','Names and guesses stay. Only the reveals are undone, for everyone.','Wrap them',()=>doIt('Wrapping…','wrap'));
+if('reset'in d)ask('Reset everything?','This removes all names, guesses and reveals for everyone. You can’t undo it.','Yes, reset everything',()=>doIt('Resetting…','reset',{},()=>{host='';me=mine=draft=null;picked='';keep();intro('create')}));
+if('hostout'in d){host='';hmsg='';keep();drawHost()}};
+$('host').onsubmit=e=>{e.preventDefault();const f=e.target.dataset.f,b=e.target.querySelector('button');
+if(f==='host'){const pin=$('hostpin').value;act(b,'Signing in…',async()=>{await call('host',{host:pin});host=pin;keep();drawHost()},err('herr'))}
+if(f==='add'){const v=split($('more').value);if(v.length)act(b,'Adding…',async()=>{await call('add',{host,names:v});hmsg='';$('more').value='';drawHost();$('more').focus()},hostFail)}};
+
+/* shell */
+const V={guess:drawGuess,reveal:drawReveal,host:drawHost};
+function go(v){view=v;only(v);for(const k in V){const b=$('nav-'+k);if(k===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
+if(v!=='reveal')msg='';V[v]();scrollTo(0,0)}
+$('nav').onclick=e=>{const v=e.target.dataset.v;if(v&&!busy)go(v)};
+$('sound').onclick=e=>{sound=!sound;e.target.textContent='Sound '+(sound?'on':'off');e.target.setAttribute('aria-pressed',sound)};
+
+/* check for news every 8 seconds while the page is on screen, without disturbing anyone mid-entry */
+async function poll(){if(document.hidden||busy||!s||!s.setup||$('stage').open||$('ask').open)return;
+const was=JSON.stringify(s),a=document.activeElement;try{await call('state')}catch(e){return}
+if(!s.setup){me=mine=draft=null;host='';keep();intro('create');return}
+if(JSON.stringify(s)===was||busy||$('stage').open||$('ask').open)return;
+if(view==='guess'&&(draft||picked))return;if(view==='host'&&/INPUT/.test(document.activeElement?.tagName))return;V[view]()}
+setInterval(poll,8000);document.addEventListener('visibilitychange',poll);
+async function boot(){if(!api)return intro('connect');only('intro');$('intro').innerHTML='<h1>Secret Santa reveal</h1><p role="status">Loading the game…</p>';
+try{await call('state')}catch(e){return intro('error',e.message)}
+ls.set('api',api);if(location.hash!=='#'+api)history.replaceState(null,'','#'+api);
+const k=ls.get('me-'+api)||{};me=k.me||null;host=k.host||'';
+if(!s.setup){me=null;host='';keep();return intro('create')}
+go(Object.keys(s.done).length?'reveal':'guess')}
+addEventListener('hashchange',()=>{const m=/^#([\w-]{20,})$/.exec(location.hash);if(m&&m[1]!==api)location.reload()});
+boot();
+}
+
+</script></body></html>
