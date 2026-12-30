@@ -28,7 +28,7 @@ nav button{background:none;padding-inline:clamp(8px,2.6vw,14px)}nav button[aria-
 #ask{border:0;border-radius:20px;background:#fff;color:var(--on);padding:24px;width:min(420px,calc(100vw - 32px))}#ask::backdrop{background:#30000fcc}
 #ask div{display:grid;gap:10px;margin-top:18px}#ask p{color:var(--on);margin-top:10px}#wipe{background:var(--bg)}#ask .text{color:var(--on);text-align:center}#ask :focus-visible{outline-color:var(--bg)}
 </style>
-<nav id="nav" hidden><div><button id="nav-guess" data-v="guess">Guess</button><button id="nav-reveal" data-v="reveal">Reveal</button><button id="nav-host" data-v="host">Host</button><button id="sound" aria-pressed="true">Sound on</button></div></nav>
+<nav id="nav" hidden><div><button id="nav-guess" data-v="guess">Guess</button><button id="nav-reveal" data-v="reveal">Reveal</button><button id="nav-host" data-v="host">Host</button><button id="sound" aria-pressed="true">Sound on</button><button id="full" hidden>Full screen</button></div></nav>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <pattern id="p0" width="24" height="24" patternUnits="userSpaceOnUse"><path fill="#fff" d="M0 0h24v24H0z"/><path fill="#ff6b8a" d="M0 0h12v24H0z"/></pattern>
 <pattern id="p1" width="26" height="26" patternUnits="userSpaceOnUse"><path fill="#1f9aa8" d="M0 0h26v26H0z"/><circle cx="7" cy="7" r="4" fill="#d9fbff"/><circle cx="20" cy="20" r="4" fill="#d9fbff"/></pattern>
@@ -95,7 +95,30 @@ nav button{background:none;padding-inline:clamp(8px,2.6vw,14px)}nav button[aria-
 @media (prefers-reduced-motion:reduce){.bit{display:none}}
 </style>
 <dialog id="stage" aria-labelledby="say"><div id="top" aria-live="polite"><p id="say"></p><h2 id="who"></h2></div><div id="box" aria-hidden="true"></div><div id="foot"><div id="sus"></div><p id="hits"></p><button id="close">Stop</button></div></dialog>
-<script>
+<style>
+.board,.side{display:grid;gap:22px;align-content:start}#full{color:var(--soft)}
+@media(max-width:899px){#full{display:none}}
+/* laptop and shared screen: everything on one screen, sized to be read from across a room */
+@media(min-width:900px){
+body{font-size:18px}main{max-width:1440px;padding:30px 40px 20px}nav>div{max-width:1440px;padding:8px 40px}nav button{padding-inline:20px}
+h1{font-size:clamp(48px,4.6vw,68px)}h2{font-size:clamp(34px,3vw,46px)}h3{font-size:26px}
+.two{gap:32px 72px;min-height:calc(100vh - 170px)}.pile svg{width:40%}.pile svg:nth-child(2){width:50%}
+#reveal>div:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:12px 32px;flex-wrap:wrap}#reveal>div:first-child p{font-size:20px}
+.board.scored{grid-template-columns:minmax(0,1fr) minmax(300px,27%);gap:40px;align-items:start}
+#gifts{grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:22px 14px}
+#gifts button{justify-content:center}#gifts svg{width:100%;height:clamp(120px,calc((100vh - 180px)/var(--rows) - 76px),330px)}
+#gifts .tag{font-size:22px;padding:7px 18px}.tag small{font-size:16px}
+.side{background:var(--deep);border-radius:20px;padding:24px}.side h2{font-size:30px}#score{gap:10px}#score li{grid-template-columns:minmax(70px,38%) 1fr 30px;font-size:20px}#score i{height:26px}
+#all .cols{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}#all{margin-bottom:20px}
+.chips{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}.chips button{min-height:76px;font-size:21px}
+.qs{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 28px}#gate{min-height:calc(100vh - 170px);align-content:center}#gate svg{width:230px}
+#host .cols{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px}.card{padding:26px}
+#stage{padding:28px 40px;gap:18px}#top{max-width:1200px;min-height:170px}#say{font-size:clamp(22px,2vw,30px);max-width:none}#who{font-size:clamp(64px,7vw,104px)}.won #who{font-size:clamp(96px,11vw,168px)}
+#box svg{max-height:min(56vh,560px)}#sus{max-width:1200px;gap:12px}#sus span{font-size:24px;padding:10px 22px;border-radius:12px}#hits{font-size:24px;max-width:none}#foot button{font-size:19px;padding-inline:26px}
+.bit{width:16px;height:25px}
+}
+@media(min-width:900px) and (max-height:700px){main{padding-top:18px}#top{min-height:120px}.won #who{font-size:88px}#who{font-size:60px}#stage{padding-block:14px;gap:10px}}
+</style><script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -194,10 +217,10 @@ if(f==='lock'&&draft?.to)act(b,'Locking in…',async()=>{await call('submit',{..
 
 /* reveal */
 function drawReveal(){const el=$('reveal'),n=s.players.length,k=Object.keys(s.done).length,all=k===n;
-const sc=s.players.map(p=>({n:p.n,v:s.score[p.id]})).sort((a,b)=>b.v-a.v),top=sc[0].v,best=sc.filter(x=>x.v===top).map(x=>x.n);
+const sc=s.players.map(p=>({n:p.n,v:s.score[p.id]})).sort((a,b)=>b.v-a.v),top=sc[0].v,cols=n<5?n:n<11?Math.ceil(n/2):n<19?Math.ceil(n/3):7,best=sc.filter(x=>x.v===top).map(x=>x.n);
 el.innerHTML=`<div><h2>${all?(top?`Best detective: ${esc(best.join(' and '))}`:'Nobody guessed a single one'):host?'Tap a gift to unmask its Santa':'The gifts are waiting'}</h2><p role="status">${esc(msg)||(all?'Every Santa is out in the open. Tap a gift to replay it.':`${n-k} still wrapped.${host?'':' The host opens them. Results appear here, and you can tap an opened gift to replay it.'}`)}</p></div>
-<div id="gifts">${s.players.map((p,i)=>{const o=s.done[p.id];return`<button data-r="${p.id}" class="${o?'open':''}">${gift(i)}<span class="tag">${esc(p.n)}${o?`<small>from ${esc(nm(o.b))}</small>`:''}</span></button>`}).join('')}</div>
-${k?`<h2>Correct guesses</h2><ul id="score">${sc.map(x=>`<li><span>${esc(x.n)}</span><i style="width:${x.v/k*100}%"></i><b>${x.v}</b></li>`).join('')}</ul>${all&&s.done[Object.keys(s.done)[0]].g?`<details id="all"><summary>Everyone’s guesses</summary><div class="cols">${s.players.map(p=>p.id).map(r=>{const d=s.done[r];return`<div class="card preds"><h3>${esc(nm(r))}’s gift was from ${esc(nm(d.b))}</h3><ul>${s.players.filter(p=>p.id!==d.b).map(p=>{const g=d.g[p.id],ok=g===d.b;return`<li class="${ok?'ok':''}"><span>${esc(p.n)}</span><b>${g?esc(nm(g)):'No guess'}${ok?' ✓':''}</b></li>`}).join('')}</ul></div>`}).join('')}</div></details>`:''}`:''}`}
+<div class="board ${k?'scored':''}" style="--c:${cols};--rows:${Math.ceil(n/cols)}"><div id="gifts">${s.players.map((p,i)=>{const o=s.done[p.id];return`<button data-r="${p.id}" class="${o?'open':''}">${gift(i)}<span class="tag">${esc(p.n)}${o?`<small>from ${esc(nm(o.b))}</small>`:''}</span></button>`}).join('')}</div>
+${k?`<div class="side"><h2>Correct guesses</h2><ul id="score">${sc.map(x=>`<li><span>${esc(x.n)}</span><i style="width:${x.v/k*100}%"></i><b>${x.v}</b></li>`).join('')}</ul></div>`:''}</div>${k?`${all&&s.done[Object.keys(s.done)[0]].g?`<details id="all"><summary>Everyone’s guesses</summary><div class="cols">${s.players.map(p=>p.id).map(r=>{const d=s.done[r];return`<div class="card preds"><h3>${esc(nm(r))}’s gift was from ${esc(nm(d.b))}</h3><ul>${s.players.filter(p=>p.id!==d.b).map(p=>{const g=d.g[p.id],ok=g===d.b;return`<li class="${ok?'ok':''}"><span>${esc(p.n)}</span><b>${g?esc(nm(g)):'No guess'}${ok?' ✓':''}</b></li>`}).join('')}</ul></div>`}).join('')}</div></details>`:''}`:''}`}
 $('reveal').onclick=e=>{const r=e.target.closest('button')?.dataset.r;if(!r)return;
 if(!s.done[r]&&!host){msg='Only the host can open a wrapped gift. If that’s you, sign in on the Host tab.';drawReveal();scrollTo(0,0);return}
 msg='';play(r)};
@@ -270,6 +293,7 @@ const V={guess:drawGuess,reveal:drawReveal,host:drawHost};
 function go(v){view=v;only(v);for(const k in V){const b=$('nav-'+k);if(k===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
 if(v!=='reveal')msg='';V[v]();scrollTo(0,0)}
 $('nav').onclick=e=>{const v=e.target.dataset.v;if(v&&!busy)go(v)};
+if(document.documentElement.requestFullscreen){$('full').hidden=false;$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});document.addEventListener('fullscreenchange',()=>$('full').textContent=document.fullscreenElement?'Exit full screen':'Full screen')}
 $('sound').onclick=e=>{sound=!sound;e.target.textContent='Sound '+(sound?'on':'off');e.target.setAttribute('aria-pressed',sound)};
 
 /* check for news every 8 seconds while the page is on screen, without disturbing anyone mid-entry */
